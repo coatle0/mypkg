@@ -1675,9 +1675,7 @@ load(paste0(wd_str,"vmonGlobal.RData"))
 
 volmon<-read_csv(paste0(wd_str,"volmon_s101_v2.csv"),locale=locale('ko',encoding='cp949'))
 jm_lst<-t(volmon[,2])
-time_lst <- volmon$time
-time_lst <- substr(time_lst,1,4)
-time_unq <- unique(time_lst)[1]
+time_unq <- format(Sys.time(), "%H%M")
 print(time_unq)
 #time_stamp <- paste0(substr(time_unq,1,3),ifelse(as.numeric(substr(time_unq,4,4))>5,'5','0'))
 time_stamp <- time_unq
@@ -1690,7 +1688,10 @@ volmon_xts_lst<-lapply(as.list(time_stamp),function(x) { mapply(function(X,Y){dt
 dt<-as.POSIXct(dt,format="%Y-%m-%d %H%M");
 x_xts<-xts(X[,c('open','high','low','close','volume')],dt);
 tgt_dut<-get(X$code_name,envir=vmonenv);
-x_xts_up<-rbind(tgt_dut,x_xts);
+if (!is.null(tgt_dut) && nrow(tgt_dut) > 0) {
+  tgt_dut <- tgt_dut[index(tgt_dut) != index(x_xts), , drop = FALSE]
+}
+x_xts_up <- rbind(tgt_dut, x_xts)
 assign(X$code_name,x_xts_up,envir=vmonenv)
 temp<-Y
 },X=volmon_lst,Y=x);
@@ -1768,6 +1769,7 @@ cal_5m_idx<- function(){
   second_tokens <- sapply(tstamp, function(x) x[2])
 
   idx_all.df <- data.frame(time=second_tokens,coredata(idx_all.xts))
+  idx_all.df <- idx_all.df[!duplicated(second_tokens, fromLast = TRUE), , drop = FALSE]
   write_rtgs_sheet(idx_all.df,'fm_rt','A1')
   #process sep chart
 
@@ -1786,6 +1788,7 @@ cal_5m_idx<- function(){
   second_tokens <- sapply(tstamp, function(x) x[2])
 
   prices_run.df<-data.frame(time=second_tokens,prices_run_idx_sort_df)
+  prices_run.df <- prices_run.df[!duplicated(second_tokens, fromLast = TRUE), , drop = FALSE]
   write_rtgs_sheet(prices_run.df,'fm_rt_sep','A1')
 
   #assign tgt_name dataframe
